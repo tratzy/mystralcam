@@ -1,0 +1,1 @@
+Room schema JSON diekspor ke direktori ini oleh KSP saat build. Commit file JSON versi schema yang dihasilkan ke GitHub agar perubahan skema dapat direview dan migrasi database berikutnya dapat diuji.
