@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MystralCam</string>
+    <string name="permission_title">Izin kamera diperlukan</string>
+    <string name="permission_body">MystralCam memakai kamera untuk menampilkan preview. Foto tidak dikirim ke mana pun tanpa persetujuan Anda.</string>
+    <string name="permission_allow">Izinkan kamera</string>
+    <string name="permission_settings">Buka pengaturan aplikasi</string>
+    <string name="no_camera">Perangkat ini tidak melaporkan kamera apa pun.</string>
+    <string name="switch_camera">Ganti kamera</string>
+    <string name="camera_info">Info kamera</string>
+    <string name="lens_sheet_title">Kamera terdeteksi</string>
+    <string name="bind_error">Gagal membuka kamera: %1$s</string>
+</resources>
