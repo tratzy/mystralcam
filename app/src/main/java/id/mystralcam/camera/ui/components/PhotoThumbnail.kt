@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import id.mystralcam.camera.domain.model.PhotoStatus
 import id.mystralcam.camera.gallery.ImageEntity
 import id.mystralcam.camera.gallery.displayModel
 import id.mystralcam.camera.gallery.photoStatus
@@ -50,7 +51,7 @@ fun PhotoThumbnail(photo: ImageEntity?, onClick: () -> Unit, modifier: Modifier 
         } else {
             Icon(Icons.Default.PhotoLibrary, contentDescription = "Galeri", tint = Color.White)
         }
-        if (status != null && status.isBusy) {
+        if (status != null && (status.isBusy || status == PhotoStatus.QUEUED)) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.4f)))
             CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
         }

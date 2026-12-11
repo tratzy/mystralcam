@@ -1,4 +1,4 @@
-# MystralCam — Phase 4 (AI lokal offline)
+# MystralCam — Phase 6 (Antrean pemrosesan persisten)
 
 Aplikasi kamera Android native (`id.mystralcam.camera`, minSdk 26). Prinsip: **Capture First. Enhance Intelligently. Preserve Originals. Deliver Quality.**
 
@@ -50,11 +50,29 @@ Catatan jujur:
 - Klasifikasi masih sederhana (gelap = NIGHT, ada wajah = PORTRAIT, lainnya GENERAL). Portrait/Night belum punya model khusus (GFPGAN/CodeFormer/Zero-DCE belum ada
   file ONNX-nya), jadi keduanya memakai Real-ESRGAN sebagai fallback umum. Tidak ada "fallback native" palsu: jika semua model gagal, hasilnya gagal.
 - Kecepatan di HP belum terukur. Di CPU 1 core server saya ±0,6 ms/piksel input; perkiraan kasar di HP modern: puluhan detik sampai beberapa menit per foto.
-- Proses berjalan di scope aplikasi; jika aplikasi ditutup, pekerjaan terhenti (ditandai gagal/original saat dibuka lagi). WorkManager menyusul di Phase 6.
+- Sejak Phase 6, pemrosesan berjalan lewat WorkManager sehingga tahan aplikasi ditutup (lihat bagian Phase 6).
 - Ukuran: model 64 MB ada di APK dan disalin sekali ke penyimpanan internal (total ±130 MB). APK hanya berisi arm64-v8a dan armeabi-v7a (tidak untuk emulator x86).
 - File model 64 MB masih di bawah batas 100 MB per file GitHub (akan muncul peringatan >50 MB saat push). Git LFS tidak wajib.
 
-**Belum ada**: Live Photo, galeri Video/Live/Album/Pencarian/Pengurutan, model AI lain (portrait/night) (Phase 4-5), background processing, FFmpeg, endpoint, video, mode lain.
+**Phase 6** (baru) — pemrosesan AI lewat WorkManager (Hilt `@HiltWorker`):
+- Satu pekerjaan unik per foto (`enhance_<id>`), dipersistenkan oleh WorkManager: tetap ada setelah aplikasi ditutup / perangkat restart.
+  Saat aplikasi dibuka, setiap foto yang masih aktif dijadwalkan ulang (tanpa duplikasi).
+- Status baru **Menunggu pemrosesan** (QUEUED). Thumbnail dan kamera menampilkan "Menunggu pemrosesan · antrean N" / "Sedang memproses HD..." + progres nyata.
+- Mode **Foreground** (notifikasi progres + tombol Batalkan, default) atau **Background**. Foreground bisa ditolak sistem jika aplikasi di latar belakang
+  (Android 12+); worker lalu tetap berjalan sebagai pekerjaan biasa.
+- Pengaturan: Process After Capture, Process When Charging (constraint WorkManager), **Jeda pemrosesan**, serta layar **Antrean pemrosesan**
+  (lihat item, batalkan satu, jeda / lanjutkan semua).
+- Retry: kegagalan sementara (memori, waktu habis, panas) dicoba lagi hingga 4 kali dengan backoff eksponensial; kegagalan permanen langsung gagal.
+  Pembatalan (jeda / batal / sistem menghentikan) mengembalikan foto ke antrean tanpa menyentuh original.
+- Sadar thermal dan memori: pekerjaan ditunda (retry) jika perangkat panas (Android 10+) atau memori bebas < 500 MB; baterai rendah ditunda lewat constraint.
+- Satu foto diproses pada satu waktu (mutex di engine); kamera tidak diblokir.
+
+Keterbatasan yang perlu diuji di perangkat nyata:
+- Mode Background dibatasi Android (±10 menit per job). Karena pemrosesan belum punya checkpoint, foto yang butuh >10 menit akan terus diulang dari awal; gunakan Foreground.
+- Setelan "Wi-Fi only" baru relevan untuk endpoint eksternal (Phase 9), jadi belum ditampilkan. Concurrency tetap 1.
+- Notifikasi foreground di Android 13+ perlu izin notifikasi (diminta saat memilih mode Foreground); tanpa izin proses tetap jalan tetapi notifikasi tidak terlihat.
+
+**Belum ada**: Live Photo, galeri Video/Live/Album/Pencarian/Pengurutan, model AI lain (portrait/night) (Phase 4-5), FFmpeg, endpoint, video, mode lain.
 Jenis lensa adalah perkiraan dari panjang fokus ekuivalen 35 mm.
 
 ## Build lewat GitHub Actions

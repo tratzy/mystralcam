@@ -8,6 +8,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import id.mystralcam.camera.ui.camera.CameraScreen
 import id.mystralcam.camera.ui.gallery.GalleryScreen
+import id.mystralcam.camera.ui.processing.ProcessingScreen
 import id.mystralcam.camera.ui.settings.SettingsScreen
 import id.mystralcam.camera.ui.viewer.ViewerScreen
 
@@ -15,6 +16,7 @@ object Routes {
     const val CAMERA = "camera"
     const val GALLERY = "gallery"
     const val SETTINGS = "settings"
+    const val PROCESSING = "processing"
     const val VIEWER = "viewer/{id}"
     fun viewer(id: Long) = "viewer/$id"
 }
@@ -43,7 +45,16 @@ fun MystralNavHost() {
             )
         }
         composable(Routes.SETTINGS) {
-            SettingsScreen(onBack = { nav.popBackStack() })
+            SettingsScreen(
+                onBack = { nav.popBackStack() },
+                onOpenProcessing = { nav.navigate(Routes.PROCESSING) },
+            )
+        }
+        composable(Routes.PROCESSING) {
+            ProcessingScreen(
+                onBack = { nav.popBackStack() },
+                onOpen = { id -> nav.navigate(Routes.viewer(id)) },
+            )
         }
     }
 }

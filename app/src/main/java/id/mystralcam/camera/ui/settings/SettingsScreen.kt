@@ -1,5 +1,10 @@
 package id.mystralcam.camera.ui.settings
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,21 +22,42 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import id.mystralcam.camera.domain.model.ProcessingMode
 import id.mystralcam.camera.domain.model.SaveMode
+import id.mystralcam.camera.ui.components.GlassChip
 import id.mystralcam.camera.ui.components.GlassIconButton
 
 @Composable
-fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onOpenProcessing: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
     val mode by viewModel.saveMode.collectAsStateWithLifecycle()
+    val processing by viewModel.processing.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val notificationLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    fun askNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -49,20 +75,66 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
 
             Text("Penyimpanan foto", style = MaterialTheme.typography.titleMedium)
 
-            SaveModeOption(
+            RadioOption(
                 selected = mode == SaveMode.IMMEDIATE,
                 title = "Simpan langsung (Immediate Save)",
                 body = "Foto original langsung disimpan ke galeri sistem (Pictures/MystralCam) dan muncul di galeri MystralCam. " +
                     "Versi AI ditambahkan belakangan; original tetap dipertahankan.",
                 onClick = { viewModel.setSaveMode(SaveMode.IMMEDIATE) },
             )
-            SaveModeOption(
+            RadioOption(
                 selected = mode == SaveMode.PROCESS_FIRST,
                 title = "Proses dulu (Process First)",
                 body = "Foto disimpan sementara di penyimpanan internal aplikasi (tidak terlihat di galeri sistem) " +
                     "sampai pemrosesan selesai dan lolos validasi, baru masuk ke galeri. " +
                     "Jika gagal, Anda memilih menyimpan original atau mencoba lagi. File sementara tidak dihapus sebelum hasil final valid.",
                 onClick = { viewModel.setSaveMode(SaveMode.PROCESS_FIRST) },
+            )
+
+            Text("Pemrosesan AI", style = MaterialTheme.typography.titleMedium)
+
+            RadioOption(
+                selected = processing.mode == ProcessingMode.FOREGROUND,
+                title = "Foreground (notifikasi terlihat)",
+                body = "AI berjalan dengan notifikasi progres. Lebih andal untuk proses panjang karena tidak dibatasi waktu job latar belakang.",
+                onClick = {
+                    viewModel.setProcessingMode(ProcessingMode.FOREGROUND)
+                    askNotificationPermission()
+                },
+            )
+            RadioOption(
+                selected = processing.mode == ProcessingMode.BACKGROUND,
+                title = "Background",
+                body = "AI berjalan diam-diam sebagai pekerjaan latar belakang. Android bisa menghentikannya jika terlalu lama " +
+                    "(±10 menit); pekerjaan lalu diulang dari awal.",
+                onClick = { viewModel.setProcessingMode(ProcessingMode.BACKGROUND) },
+            )
+
+            SwitchRow(
+                title = "Proses setelah foto diambil",
+                body = "Foto otomatis masuk antrean (Immediate Save). Jika dimatikan, jalankan manual dari tombol ulangi enhancement di viewer. " +
+                    "Mode Process First selalu memproses.",
+                checked = processing.processAfterCapture,
+                onChange = viewModel::setProcessAfterCapture,
+            )
+            SwitchRow(
+                title = "Proses saat mengisi daya",
+                body = "Pekerjaan berat hanya berjalan saat perangkat di-charge.",
+                checked = processing.processWhenCharging,
+                onChange = viewModel::setProcessWhenCharging,
+            )
+            SwitchRow(
+                title = "Jeda pemrosesan",
+                body = "Menghentikan sementara semua pekerjaan. Foto tetap menunggu di antrean dan dilanjutkan saat dimatikan.",
+                checked = processing.paused,
+                onChange = viewModel::setPaused,
+            )
+            GlassChip(text = "Lihat antrean pemrosesan", onClick = onOpenProcessing)
+
+            Text(
+                "Penjadwalan sadar kondisi perangkat: pekerjaan ditunda otomatis (dicoba lagi dengan jeda bertahap) saat perangkat " +
+                    "terlalu panas, memori sempit, atau baterai rendah. Pemrosesan berjalan satu foto pada satu waktu agar kamera tetap responsif.",
+                style = MaterialTheme.typography.bodySmall,
             )
 
             Text("Engine AI", style = MaterialTheme.typography.titleMedium)
@@ -88,7 +160,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
 }
 
 @Composable
-private fun SaveModeOption(selected: Boolean, title: String, body: String, onClick: () -> Unit) {
+private fun RadioOption(selected: Boolean, title: String, body: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable(role = Role.RadioButton, onClick = onClick),
         verticalAlignment = Alignment.Top,
@@ -98,5 +170,20 @@ private fun SaveModeOption(selected: Boolean, title: String, body: String, onCli
             Text(title, style = MaterialTheme.typography.titleSmall)
             Text(body, style = MaterialTheme.typography.bodySmall)
         }
+    }
+}
+
+@Composable
+private fun SwitchRow(title: String, body: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(body, style = MaterialTheme.typography.bodySmall)
+        }
+        Switch(checked = checked, onCheckedChange = onChange)
     }
 }

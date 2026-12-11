@@ -15,7 +15,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "0.4.0"
+        versionName = "0.6.0"
 
         // ONNX Runtime membawa .so per ABI; HP modern cukup arm64 + armv7 agar APK tidak membengkak.
         ndk {
@@ -102,6 +102,9 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.coil.compose)
     implementation(libs.onnxruntime.android)
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.hilt.work)
+    ksp(libs.androidx.hilt.compiler)
 
     testImplementation(libs.junit)
 }

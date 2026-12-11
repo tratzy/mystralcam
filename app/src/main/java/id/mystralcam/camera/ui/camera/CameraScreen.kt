@@ -162,6 +162,7 @@ private fun CameraContent(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val latest by viewModel.latestPhoto.collectAsStateWithLifecycle()
     val progressMap by viewModel.progress.collectAsStateWithLifecycle()
+    val queueCount by viewModel.queueCount.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val previewView = remember {
@@ -305,6 +306,7 @@ private fun CameraContent(
                 when (photo.photoStatus) {
                     PhotoStatus.PROCESSING, PhotoStatus.ENHANCING ->
                         "Sedang memproses HD..." + (progressMap[photo.id]?.let { p -> " · " + p.detail + (p.engine?.let { e -> " ($e)" } ?: "") } ?: "")
+                    PhotoStatus.QUEUED -> "Menunggu pemrosesan" + (if (queueCount > 1) " · antrean $queueCount" else "")
                     PhotoStatus.PROCESS_FAILED -> "Pemrosesan gagal. Ketuk thumbnail."
                     else -> null
                 }

@@ -30,10 +30,9 @@ interface ImageDao {
     @Query("DELETE FROM images WHERE id = :id")
     suspend fun delete(id: Long)
 
-    /** Dipanggil saat aplikasi mulai: pekerjaan yang terhenti karena aplikasi ditutup. */
-    @Query("UPDATE images SET status = 'PROCESS_FAILED', errorMessage = 'Pemrosesan terhenti' WHERE status = 'PROCESSING'")
-    suspend fun markStuckProcessing()
+    @Query("SELECT * FROM images WHERE status IN ('QUEUED','PROCESSING','ENHANCING') ORDER BY createdAt ASC")
+    fun observeQueue(): Flow<List<ImageEntity>>
 
-    @Query("UPDATE images SET status = 'SAVED_ORIGINAL' WHERE status = 'ENHANCING'")
-    suspend fun markStuckEnhancing()
+    @Query("SELECT id FROM images WHERE status IN ('QUEUED','PROCESSING','ENHANCING')")
+    suspend fun activeIds(): List<Long>
 }

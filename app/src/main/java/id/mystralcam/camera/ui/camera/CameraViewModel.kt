@@ -26,6 +26,7 @@ import id.mystralcam.camera.gallery.GalleryRepository
 import id.mystralcam.camera.gallery.ImageEntity
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import id.mystralcam.camera.domain.model.AspectOption
 import id.mystralcam.camera.domain.model.CaptureQuality
@@ -58,6 +59,10 @@ class CameraViewModel @Inject constructor(
     private val settings: SettingsRepository,
     tracker: ProcessingTracker,
 ) : ViewModel() {
+
+    /** Jumlah foto yang menunggu/sedang diproses. */
+    val queueCount: StateFlow<Int> =
+        gallery.observeQueue().map { it.size }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     /** Progres nyata pemrosesan AI per ID foto. */
     val progress: StateFlow<Map<Long, EnhancementProgress>> = tracker.progress

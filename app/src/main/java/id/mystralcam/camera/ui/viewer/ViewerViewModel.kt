@@ -51,12 +51,20 @@ class ViewerViewModel @Inject constructor(
         }
     }
 
+    /** Masuk antrean pemrosesan (WorkManager); hasilnya muncul sendiri saat selesai. */
     fun retry(id: Long) {
         viewModelScope.launch {
-            repository.enhance(id).fold(
+            repository.requestEnhance(id).fold(
                 onSuccess = { say(it) },
                 onFailure = { say("Gagal: ${it.message ?: it.javaClass.simpleName}") },
             )
+        }
+    }
+
+    fun cancel(id: Long) {
+        viewModelScope.launch {
+            repository.cancelProcessing(id)
+            say("Pemrosesan dibatalkan")
         }
     }
 

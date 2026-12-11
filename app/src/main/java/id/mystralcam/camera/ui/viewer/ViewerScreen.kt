@@ -148,11 +148,12 @@ private fun ViewerContent(
             message?.let { Text(it, color = Color.White, style = MaterialTheme.typography.labelLarge) }
 
             // Kartu status untuk foto yang belum final (Process First).
-            if (status.isBusy) {
+            if (status.isBusy || status == PhotoStatus.QUEUED) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.padding(2.dp))
                     Text(status.label, color = Color.White)
                 }
+                OutlinedButton(onClick = { viewModel.cancel(current.id) }) { Text("Batalkan") }
             }
             if (status == PhotoStatus.PROCESS_FAILED) {
                 Text(
